@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>지능은 빌리고, 노하우는 쌓는다 — AI 업무 재설계 · 노하우 축적 시뮬레이터</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      /* KAIST AIC 50th Editorial Palette (Inspired by Reference Notice Design) */
+      --bg-canvas: #f4f6fa;
+      --surface-card: #ffffff;
+      --surface-subtle: #f1f4f9;
+      --surface-tint: #ebf0ff;
+      --surface-navy: #101928;
+      --surface-navy-soft: #1b273b;
+      --accent-blue: #2454f5;
+      --accent-blue-dark: #1b3fd1;
+      --accent-orange: #ff7a2f;
+      --accent-teal: #0d9488;
+      --ink-strong: #0f172a;
+      --ink-body: #334155;
+      --ink-muted: #64748b;
+      --ink-faint: #94a3b8;
+      --border-soft: #e2e8f0;
+      --border-hairline: #eaeef5;
+      --status-success: #16a34a;
+      --status-warning: #ea580c;
+      --status-error: #e11d48;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-strong);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card-white {
+      background: var(--surface-card);
+      border-radius: 22px;
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.035);
+    }
+
+    .card-navy {
+      background: var(--surface-navy);
+      color: #ffffff;
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(16, 25, 40, 0.14);
+    }
+
+    .banner-orange {
+      background: var(--accent-orange);
+      color: var(--ink-strong);
+      border-radius: 16px;
+    }
+
+    .editorial-rule {
+      border-bottom: 1.5px solid var(--ink-strong);
+    }
+
+    /* Clean modern range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--accent-blue);
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(36, 84, 245, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--accent-blue);
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(36, 84, 245, 0.35);
+      cursor: pointer;
+    }
+
+    .svg-tooltip {
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Editorial Masthead (Matches Reference Top Eyebrow + Dark Pill + Solid Rule + Oversized Title) -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 editorial-rule">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sm sm:text-base font-extrabold tracking-tight text-[#2454F5]">KAIST AIC 50기</span>
+          <span class="text-xs font-medium text-[#94A3B8]">·</span>
+          <span class="text-xs sm:text-sm font-semibold text-[#475569]">IBE 2반 1팀 · AI 전략 시뮬레이터</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSaveSnapshot" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#EBF0FF] text-[#2454F5] hover:bg-[#DDE6FF] transition cursor-pointer">
+            + 시나리오 스냅샷
+          </button>
+          <button id="btnReset" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#E8ECF4] text-[#475569] hover:bg-[#DCE2EE] transition cursor-pointer">
+            초기화
+          </button>
+          <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#101928] text-white">
+            36개월 예측
+          </span>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-[#0F172A] leading-tight">
+          지능은 빌리고, 노하우는 쌓는다
+        </h1>
+        <p class="text-sm sm:text-base text-[#475569] leading-relaxed">
+          기업의 <strong class="text-[#0F172A] font-semibold">AI 업무 재설계 성과(위층)</strong>와
+          <strong class="text-[#2454F5] font-semibold">자신만의 노하우 축적 루프(아래층)</strong>를 정량 측정하고 36개월 격차를 예측해 보세요.
+        </p>
+      </div>
+
+      <!-- Benchmark Preset Pills (Reference Month Pill Style) -->
+      <div class="pt-1 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#64748B]">발표자료 벤치마크 · 산업 프리셋</span>
+          <span id="activePresetDesc" class="text-xs font-medium text-[#64748B]"></span>
+        </div>
+        <div id="presetButtons" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+    </header>
+
+    <!-- Hero Duo Cards (Left White Big-Number Card + Right Dark Navy Account-Style Card) -->
+    <section id="heroMetrics" class="grid grid-cols-1 lg:grid-cols-12 gap-4"></section>
+
+    <!-- Editorial Pill Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto pb-1" role="tablist">
+      <button class="tab-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition" data-tab="sim">
+        01. 통합 시뮬레이션 · 36개월 예측
+      </button>
+      <button class="tab-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition" data-tab="matrix">
+        02. 무엇을 쌓을까 (값 × 비공개)
+      </button>
+      <button class="tab-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition" data-tab="skill">
+        03. 개인 SkillHub · 보상 구조
+      </button>
+      <button class="tab-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition" data-tab="report">
+        04. 시나리오 비교 · 처방 리포트
+      </button>
+    </nav>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 1: Integrated Simulation & 36-Month Forecast                        -->
+    <!-- ======================================================================= -->
+    <section id="tab-sim" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Controls Column (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- Card 1: Upper Layer (Borrowed AI Redesign) -->
+          <div class="card-white p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 editorial-rule">
+              <div>
+                <div class="text-xs font-bold text-[#64748B]">위층 · 빌림 (누구나 따라 함)</div>
+                <h2 class="text-base font-extrabold text-[#0F172A]">AI 업무 재설계 수준</h2>
+              </div>
+              <span id="badgeUpperScore" class="px-3 py-1 rounded-full text-xs font-extrabold tabular-nums bg-[#EBF0FF] text-[#2454F5]">0점</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-[#0F172A]">재설계 단위 확장 (1~4단계)</span>
+                <span id="valRedesignStage" class="font-bold text-[#2454F5]"></span>
+              </div>
+              <div id="stagePills" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <label for="inpIntegration" class="font-bold text-[#0F172A]">사내 도구 · 데이터 통합도</label>
+                <span id="valIntegration" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+              </div>
+              <input id="inpIntegration" type="range" min="10" max="100" step="5" class="w-full" />
+              <div class="flex justify-between text-xs text-[#94A3B8]">
+                <span>분산 사일로 (PayPal형)</span>
+                <span>단일 연결 (Stripe형)</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <label for="inpActionScope" class="font-bold text-[#0F172A]">AI 손발(연결) 범위 (1장)</label>
+                <span id="valActionScope" class="font-bold text-[#2454F5]"></span>
+              </div>
+              <input id="inpActionScope" type="range" min="1" max="5" step="1" class="w-full" />
+              <div class="flex justify-between text-xs text-[#94A3B8]">
+                <span>① 읽고 씀</span>
+                <span>③ 금융·마케팅</span>
+                <span>⑤ 물리 로봇</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <label for="inpBaseCost" class="font-bold text-[#0F172A]">대상 업무 연간 운영·원가 규모</label>
+                <span id="valBaseCost" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+              </div>
+              <input id="inpBaseCost" type="range" min="50" max="2000" step="50" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Card 2: Lower Layer (Tesla 4-Stage Know-how Loop) -->
+          <div class="card-white p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 editorial-rule">
+              <div>
+                <div class="text-xs font-bold text-[#2454F5]">아래층 · 쌓음 (남이 빌릴 수 없음)</div>
+                <h2 class="text-base font-extrabold text-[#0F172A]">테슬라 4단계 노하우 루프</h2>
+              </div>
+              <span id="badgeLoopScore" class="px-3 py-1 rounded-full text-xs font-extrabold tabular-nums bg-[#2454F5] text-white">0%</span>
+            </div>
+
+            <div class="space-y-3.5">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpLoop1" class="font-bold text-[#0F172A]">① 저절로 쌓임 (업무 중 자동 기록)</label>
+                  <span id="valLoop1" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpLoop1" type="range" min="0" max="100" step="5" class="w-full" />
+                <p class="text-xs text-[#64748B]">따로 입력하는 수기 기록은 현장에서 쌓이다 멈춤</p>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpLoop2" class="font-bold text-[#0F172A]">② AI가 고름 (수정·거절 순간 포착)</label>
+                  <span id="valLoop2" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpLoop2" type="range" min="0" max="100" step="5" class="w-full" />
+                <p class="text-xs text-[#64748B]">숙련자가 AI 초안/추천을 고친 순간과 이유를 자동 추출</p>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpLoop3" class="font-bold text-[#0F172A]">③ 현실이 채점 (실제 결과 자동 라벨)</label>
+                  <span id="valLoop3" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpLoop3" type="range" min="0" max="100" step="5" class="w-full" />
+                <p class="text-xs text-[#64748B]">매출·재주문율·수율·성공률·분쟁 결과와 자동 매핑</p>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpLoop4" class="font-bold text-[#0F172A]">④ 다시 돌아감 (개선 모델·Skill 재배포)</label>
+                  <span id="valLoop4" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpLoop4" type="range" min="0" max="100" step="5" class="w-full" />
+                <p class="text-xs text-[#64748B]">한 번 정리로 끝나면 루프가 아님 — 다음 실행에 즉시 반영</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Attributes & Privacy Lock -->
+          <div class="card-white p-5 space-y-4">
+            <div class="pb-3 editorial-rule">
+              <div class="text-xs font-bold text-[#64748B]">노하우 조건 · 시간 해자 · 조직 문화</div>
+              <h2 class="text-base font-extrabold text-[#0F172A]">축적 환경 및 방어 변수</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpValueScore" class="font-bold text-[#0F172A]">① 값 (지불의사)</label>
+                  <span id="valValueScore" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+                </div>
+                <input id="inpValueScore" type="range" min="10" max="100" step="5" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpPropScore" class="font-bold text-[#0F172A]">② 비공개 (독점성)</label>
+                  <span id="valPropScore" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+                </div>
+                <input id="inpPropScore" type="range" min="10" max="100" step="5" class="w-full" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-[#0F172A]">현실 검증 루프 속도</span>
+                <span id="valCycleDesc" class="text-[#64748B] font-medium"></span>
+              </div>
+              <div id="cyclePills" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpHeadStart" class="font-bold text-[#0F172A]">선점 축적 시차</label>
+                  <span id="valHeadStart" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpHeadStart" type="range" min="0" max="24" step="1" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <label for="inpSkillCulture" class="font-bold text-[#0F172A]">Skill 공유·보상</label>
+                  <span id="valSkillCulture" class="font-extrabold tabular-nums text-[#0F172A]"></span>
+                </div>
+                <input id="inpSkillCulture" type="range" min="0" max="100" step="5" class="w-full" />
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#EBF0FF] cursor-pointer">
+              <div>
+                <div class="text-xs font-extrabold text-[#1E3A8A]">외부 AI 모델 재학습 차단 (Data Lock)</div>
+                <div class="text-xs text-[#3B5998] mt-0.5">우리 판단 기록이 범용 AI 재료가 되지 않도록 차단</div>
+              </div>
+              <input id="inpBlockExt" type="checkbox" class="w-5 h-5 accent-[#2454F5] cursor-pointer shrink-0" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Right Visualizations Column (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- 36-Month Forecast Chart Card -->
+          <div class="card-white p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 editorial-rule">
+              <div>
+                <h2 class="text-lg font-black text-[#0F172A]">36개월 AI 성과 · 노하우 격차 예측</h2>
+                <p class="text-xs text-[#64748B] mt-0.5">
+                  단순 AI 도입 경쟁사(빌림만)와 우리 기업(빌림 + 노하우 축적)의 분기 궤적
+                </p>
+              </div>
+              <div class="flex gap-1.5 self-start sm:self-auto">
+                <button class="chart-mode-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition" data-mode="cumNet">누적 순가치</button>
+                <button class="chart-mode-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition" data-mode="monthly">월간 순이익</button>
+                <button class="chart-mode-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition" data-mode="stock">노하우 축적량</button>
+              </div>
+            </div>
+
+            <div class="relative w-full overflow-x-auto">
+              <svg id="forecastSvg" viewBox="0 0 700 300" class="w-full min-w-[500px] h-auto select-none"></svg>
+              <div id="forecastTooltip" class="svg-tooltip absolute top-2 right-2 bg-[#101928] text-white rounded-xl px-3.5 py-2.5 text-xs shadow-xl opacity-0"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0] text-xs">
+              <div class="flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full inline-block bg-[#2454F5]"></span>
+                  <span class="font-bold text-[#0F172A]">우리 기업 (재설계 + 노하우)</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-0.5 inline-block border-t-2 border-dashed border-[#94A3B8]"></span>
+                  <span class="text-[#64748B]">단순 도입 경쟁사</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full inline-block bg-[#0D9488]"></span>
+                  <span class="text-[#64748B]">노하우 프리미엄</span>
+                </span>
+              </div>
+              <span id="crossoverCallout" class="font-extrabold text-[#2454F5]"></span>
+            </div>
+          </div>
+
+          <!-- Value Leakage & Retention Card -->
+          <div class="card-white p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-end justify-between gap-2 pb-3 editorial-rule">
+              <div>
+                <h3 class="text-lg font-black text-[#0F172A]">아낀 몫은 어디로 가나? (가치 누출 분석)</h3>
+                <p class="text-xs text-[#64748B] mt-0.5">3년차 기준 고객 가격인하·AI 벤더 누출 vs 자사 순잔존 및 노하우 프리미엄</p>
+              </div>
+              <span id="retentionRatioBadge" class="px-3 py-1 rounded-full text-xs font-extrabold tabular-nums"></span>
+            </div>
+
+            <div id="leakageVisual" class="space-y-4"></div>
+          </div>
+
+          <!-- Tesla 4-Step Loop Status (Schedule-list style + Vibrant Orange Highlight Bar!) -->
+          <div class="card-white p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-end justify-between gap-2 pb-3 editorial-rule">
+              <div>
+                <h3 class="text-lg font-black text-[#0F172A]">테슬라 4단계 데이터 엔진 진단</h3>
+                <p class="text-xs text-[#64748B] mt-0.5">가장 낮은 칸(병목)이 전체 노하우 복리 축적 속도를 결정합니다</p>
+              </div>
+              <span id="bottleneckTag" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+            </div>
+
+            <!-- Editorial List Rows (Mirroring the Reference Schedule Rows!) -->
+            <div id="loopFlowList" class="divide-y divide-[#E2E8F0]"></div>
+
+            <!-- Signature Orange Highlight Bar (Mirroring 15주차 수료 만찬 Bar!) -->
+            <div id="sensitivityBanner" class="banner-orange px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 2: 2x2 Matrix (Value x Proprietary)                                 -->
+    <!-- ======================================================================= -->
+    <section id="tab-matrix" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 card-white p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-3 editorial-rule">
+            <div>
+              <h2 class="text-lg font-black text-[#0F172A]">무엇을 쌓을 것인가 — 값 × 비공개 2×2</h2>
+              <p class="text-xs text-[#64748B] mt-0.5">점을 클릭해 진단하거나 우측에서 우리 회사 업무를 추가하세요</p>
+            </div>
+            <select id="matrixIndustryFilter" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F1F4F9] text-[#0F172A] border border-[#E2E8F0] cursor-pointer">
+              <option value="all">전체 산업 (발표자료 8대 분야)</option>
+              <option value="영업">유통·영업</option>
+              <option value="R&D">R&D·배합</option>
+              <option value="생산">소재·공정</option>
+              <option value="로봇">로봇·서비스</option>
+              <option value="금융·법무">금융·법무</option>
+              <option value="내 업무">내가 추가한 업무</option>
+            </select>
+          </div>
+
+          <div class="w-full overflow-x-auto">
+            <svg id="matrixSvg" viewBox="0 0 600 430" class="w-full min-w-[460px] h-auto select-none"></svg>
+          </div>
+
+          <div id="matrixFunnel" class="grid grid-cols-3 gap-3 pt-2"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div id="selectedTaskCard" class="card-white p-5 space-y-3.5"></div>
+
+          <div class="card-white p-5 space-y-3.5">
+            <div class="pb-2.5 editorial-rule">
+              <h3 class="text-base font-extrabold text-[#0F172A]">+ 우리 회사 업무 추가 진단</h3>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-[#475569] mb-1">업무명</label>
+                <input id="newTaskName" type="text" placeholder="예: B2B 단가 협상 및 예외 할인 승인" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6FA] border border-[#E2E8F0] text-[#0F172A] focus:outline-none focus:border-[#2454F5]" />
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-bold text-[#475569] mb-1">① 값 (<span id="lblNewVal" class="text-[#2454F5]">80</span>)</label>
+                  <input id="newTaskVal" type="range" min="10" max="95" value="80" class="w-full" />
+                </div>
+                <div>
+                  <label class="block font-bold text-[#475569] mb-1">② 비공개 (<span id="lblNewProp" class="text-[#2454F5]">80</span>)</label>
+                  <input id="newTaskProp" type="range" min="10" max="95" value="80" class="w-full" />
+                </div>
+                <div>
+                  <label class="block font-bold text-[#475569] mb-1">루프성 (<span id="lblNewLoop" class="text-[#2454F5]">75</span>)</label>
+                  <input id="newTaskLoop" type="range" min="10" max="95" value="75" class="w-full" />
+                </div>
+              </div>
+              <button id="btnAddTask" class="w-full py-2.5 rounded-full font-bold bg-[#2454F5] text-white hover:bg-[#1B3FD1] transition cursor-pointer">
+                매트릭스에 추가 및 전략 분류
+              </button>
+            </div>
+          </div>
+
+          <div class="card-white p-5 space-y-3">
+            <div class="flex items-center justify-between pb-2.5 editorial-rule">
+              <h3 class="text-base font-extrabold text-[#0F172A]">먼저 쌓을 일 우선순위</h3>
+              <span class="text-xs font-bold text-[#2454F5]">값 × 비공개 × 루프</span>
+            </div>
+            <div id="priorityTaskList" class="divide-y divide-[#E2E8F0] max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 3: Individual & Org SkillHub Simulator (Ch. 5)                      -->
+    <!-- ======================================================================= -->
+    <section id="tab-skill" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-5 card-white p-5 space-y-4">
+          <div class="pb-3 editorial-rule">
+            <div class="text-xs font-bold text-[#2454F5]">5장 · 개인의 준비 & 전사 SkillHub</div>
+            <h2 class="text-base font-extrabold text-[#0F172A]">Skill 축적 · 시간 재배분 · 보상 계약</h2>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <label for="skTeamSize" class="font-bold text-[#0F172A]">참여 조직 인원 수</label>
+                <span id="valSkTeamSize" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+              </div>
+              <input id="skTeamSize" type="range" min="20" max="2000" step="20" value="300" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <label for="skAuthorRate" class="font-bold text-[#0F172A]">Skill 문서화 비율 (판단 기준·고친 이유)</label>
+                <span id="valSkAuthorRate" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+              </div>
+              <input id="skAuthorRate" type="range" min="5" max="90" step="5" value="35" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <label for="skReuseRate" class="font-bold text-[#0F172A]">전사 도서관 Skill 재사용률</label>
+                <span id="valSkReuseRate" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+              </div>
+              <input id="skReuseRate" type="range" min="10" max="100" step="5" value="55" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between">
+                <label for="skDeepAlloc" class="font-bold text-[#0F172A]">아낀 시간의 '깊은 판단 · 신규 Create' 비중</label>
+                <span id="valSkDeepAlloc" class="font-extrabold tabular-nums text-[#2454F5]"></span>
+              </div>
+              <input id="skDeepAlloc" type="range" min="10" max="90" step="5" value="60" class="w-full" />
+              <div class="flex justify-between text-[#94A3B8]">
+                <span>단순 물량 (더 빨리)</span>
+                <span>풀스택 탐색(27%+) · 고객 판단</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-[#E2E8F0]">
+              <span class="font-extrabold text-[#0F172A] block">기여 공유 · 보상 계약 구조 (5-3장)</span>
+              <div id="rewardModePills" class="grid grid-cols-1 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div id="skillKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <div class="card-white p-5 sm:p-6 space-y-3">
+            <div class="flex flex-wrap items-end justify-between gap-2 pb-3 editorial-rule">
+              <h3 class="text-base font-extrabold text-[#0F172A]">36개월 Skill 누적 및 인력 교체 시 노하우 보존율</h3>
+              <span class="text-xs font-medium text-[#64748B]">벤치마크: LG전자 SkillHub (889개 · 24,468h)</span>
+            </div>
+            <div class="w-full overflow-x-auto">
+              <svg id="skillChartSvg" viewBox="0 0 680 230" class="w-full min-w-[460px] h-auto select-none"></svg>
+            </div>
+          </div>
+
+          <div class="card-navy p-5 sm:p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-[#94A3B8]">5-1장 · 연결 위에 내 판단 기준을 한 장으로</div>
+                <h3 class="text-base font-extrabold text-white">실전 노하우 축적용 SKILL.md 블루프린트</h3>
+              </div>
+              <select id="skillTemplateSelect" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#2454F5] text-white border-none cursor-pointer focus:outline-none">
+                <option value="contract">해외 파트너 계약 검토</option>
+                <option value="sales">거래처 브리핑 · 단가 협상</option>
+                <option value="rnd">신제품 배합 · 원가 예측</option>
+                <option value="mfg">소성공정 이상 경보 판단</option>
+              </select>
+            </div>
+            <pre id="skillMdPreview" class="p-4 rounded-2xl bg-[#1B273B] text-xs font-mono text-[#E2E8F0] overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 4: Scenario Comparison & Actionable Diagnosis                       -->
+    <!-- ======================================================================= -->
+    <section id="tab-report" class="tab-panel hidden space-y-6">
+      <div class="card-white p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2 pb-3 editorial-rule">
+          <div>
+            <h2 class="text-lg font-black text-[#0F172A]">전략 시나리오 정량 비교 (36개월 예측)</h2>
+            <p class="text-xs text-[#64748B] mt-0.5">단순 AI 도입(평균화) · 현재 설정 · 선도 벤치마크 및 저장한 스냅샷 비교</p>
+          </div>
+          <button id="btnClearSnapshots" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#F1F4F9] text-[#475569] hover:bg-[#E2E8F0] cursor-pointer">
+            저장 스냅샷 비우기
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-[#0F172A] text-[#64748B]">
+                <th class="py-3 px-3 font-bold">시나리오</th>
+                <th class="py-3 px-3 font-bold text-right">재설계 점수</th>
+                <th class="py-3 px-3 font-bold text-right">루프 가동률</th>
+                <th class="py-3 px-3 font-bold text-right">3년 누적 순가치</th>
+                <th class="py-3 px-3 font-bold text-right">가치 잔존율</th>
+                <th class="py-3 px-3 font-bold text-right">추격 소요 시간</th>
+                <th class="py-3 px-3 font-bold text-right">대체 리스크</th>
+                <th class="py-3 px-3 font-bold">전략 등급</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonTableBody" class="divide-y divide-[#E2E8F0]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 card-white p-5 sm:p-6 space-y-4">
+          <div class="flex items-end justify-between pb-3 editorial-rule">
+            <h3 class="text-lg font-black text-[#0F172A]">맞춤형 병목 처방 · 실행 로드맵</h3>
+            <span class="text-xs font-bold text-[#64748B]">우선순위 Top 3</span>
+          </div>
+          <div id="actionRoadmap" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-5 card-navy p-5 sm:p-6 space-y-4">
+          <div class="space-y-1 pb-3 border-b border-[#25334D]">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#2454F5] text-white">Slide 26 · 미래는 묻는다</span>
+            <h3 class="text-lg font-black text-white pt-1">지금 우리 조직에 던질 핵심 질문</h3>
+            <p class="text-xs text-[#94A3B8]">“You are where your questions take you.”</p>
+          </div>
+          <div id="keyQuestionsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Footer (Mirrors Reference Bottom Strip) -->
+    <footer class="pt-4 border-t border-[#DDE3EE] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="text-[#64748B]">지능은 빌리고, 노하우는 쌓고, 미래는 묻는다 · AI 업무 재설계 시뮬레이션</span>
+      <span class="font-extrabold text-[#0F172A]">KAIST AIC 50기 · IBE 2반 1팀</span>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DOMAIN PRESETS & DATA
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: 'custom',
+        name: '표준 전환 기업',
+        tag: '기본 진단',
+        desc: 'AI 도구를 도입했으나 사내 데이터 연결과 자동 채점 루프가 아직 부분적인 상태',
+        params: {
+          redesignStage: 2, integration: 50, actionScope: 2, baseCost: 500,
+          loop1: 45, loop2: 30, loop3: 35, loop4: 25,
+          valueScore: 75, propScore: 65, cycleSpeed: 'medium', headStart: 3, skillCulture: 40, blockExt: true
+        }
+      },
+      {
+        id: 'sales',
+        name: '영업 · 매일유업×Lumen',
+        tag: '4-1',
+        desc: '미팅 준비 2h→15m 재설계 + 거래처 키맨·거절 이유·재주문율 매월 채점 루프',
+        params: {
+          redesignStage: 4, integration: 80, actionScope: 3, baseCost: 600,
+          loop1: 85, loop2: 75, loop3: 85, loop4: 80,
+          valueScore: 85, propScore: 85, cycleSpeed: 'medium', headStart: 6, skillCulture: 75, blockExt: true
+        }
+      },
+      {
+        id: 'rnd',
+        name: 'R&D · 매일유업×NotCo',
+        tag: '4-2',
+        desc: '배합 DB 통합 + 실험 전 원가 예측 + 관능 평가 되먹임 (시행 15회→5회, 깊은 해자)',
+        params: {
+          redesignStage: 3, integration: 75, actionScope: 2, baseCost: 400,
+          loop1: 80, loop2: 85, loop3: 80, loop4: 75,
+          valueScore: 90, propScore: 95, cycleSpeed: 'slow', headStart: 9, skillCulture: 70, blockExt: true
+        }
+      },
+      {
+        id: 'mfg',
+        name: '생산 · 한일시멘트×DeepMind',
+        tag: '4-3',
+        desc: '킬른 운전 추천 + 숙련 운전원 거절 이유 음성 기록 + 품질/연료 매주 보정',
+        params: {
+          redesignStage: 3, integration: 70, actionScope: 4, baseCost: 900,
+          loop1: 85, loop2: 90, loop3: 85, loop4: 70,
+          valueScore: 90, propScore: 90, cycleSpeed: 'medium', headStart: 8, skillCulture: 65, blockExt: true
+        }
+      },
+      {
+        id: 'robot',
+        name: '로봇 · LG전자×Amazon',
+        tag: '4-4',
+        desc: '770TB 제조 데이터 + 현장 실패·개입 기록 → 자체 로봇 AI 모델 OTA 반복',
+        params: {
+          redesignStage: 4, integration: 90, actionScope: 5, baseCost: 1200,
+          loop1: 90, loop2: 95, loop3: 90, loop4: 85,
+          valueScore: 95, propScore: 95, cycleSpeed: 'slow', headStart: 12, skillCulture: 85, blockExt: true
+        }
+      },
+      {
+        id: 'stripe',
+        name: '금융 · Stripe / MS',
+        tag: '2-2·2-3',
+        desc: '400+ 도구 통합·1년 선점 + 매일 전문가 채점/사기 탐지(59%→97%) 고속 루프',
+        params: {
+          redesignStage: 4, integration: 95, actionScope: 3, baseCost: 1000,
+          loop1: 95, loop2: 90, loop3: 95, loop4: 95,
+          valueScore: 95, propScore: 90, cycleSpeed: 'fast', headStart: 14, skillCulture: 85, blockExt: true
+        }
+      },
+      {
+        id: 'trap',
+        name: '단순 AI 도입 함정',
+        tag: '경고',
+        desc: '범용 AI 라이선스만 구매, 데이터 분산, 수기 기록 의존, 외부 학습 미차단 → 평균화·누출',
+        params: {
+          redesignStage: 1, integration: 25, actionScope: 1, baseCost: 500,
+          loop1: 15, loop2: 10, loop3: 10, loop4: 5,
+          valueScore: 65, propScore: 25, cycleSpeed: 'fast', headStart: 0, skillCulture: 15, blockExt: false
+        }
+      }
+    ];
+
+    const STAGE_LABELS = [
+      { id: 1, short: '1단계', name: '전사 도구', val: 0.38 },
+      { id: 2, short: '2단계', name: '직무 전용', val: 0.62 },
+      { id: 3, short: '3단계', name: '방식 전환', val: 0.84 },
+      { id: 4, short: '4단계', name: '전사 KPI', val: 1.00 }
+    ];
+
+    const ACTION_LABELS = [
+      { id: 1, name: '① 읽고 쓴다 (메일·문서)', val: 0.56, delay: 3 },
+      { id: 2, name: '② 만든다 (코드·초안·설계)', val: 0.72, delay: 5 },
+      { id: 3, name: '③ 금융·마케팅 (직접 실행)', val: 0.84, delay: 7 },
+      { id: 4, name: '④ 공장과 연결 (공정·공급망)', val: 0.93, delay: 10 },
+      { id: 5, name: '⑤ 몸을 얻는다 (물리 로봇)', val: 1.00, delay: 13 }
+    ];
+
+    const CYCLE_MODES = {
+      fast: { id: 'fast', label: '즉시 · 일간', sub: '사무 · 결제', desc: '빠른 축적 · 빠른 모방 (선점 필수)', rate: 0.145, decay: 0.042, durability: 0.88 },
+      medium: { id: 'medium', label: '주간 · 월간', sub: '영업 · 공정', desc: '균형 복리 · 높은 현장성', rate: 0.112, decay: 0.024, durability: 1.08 },
+      slow: { id: 'slow', label: '분기 · 장기', sub: 'R&D · 로봇', desc: '초반 더딤 · 가장 오래 남는 최강 해자', rate: 0.082, decay: 0.011, durability: 1.32 }
+    };
+
+    const REWARD_MODES = [
+      { id: 'legacy', title: '기존 R&R 연봉 중심 (옛 계약)', desc: '노하우 공개 유인이 약해 암묵지 공유 저항 발생', authorMult: 0.65, retentionBonus: 0, coexist: 42 },
+      { id: 'usage', title: 'R&R + Skill 활용 실적 보상', desc: '내 Skill이 쓰인 횟수·절감 시간만큼 인센티브 및 경력 크레딧 부여', authorMult: 1.15, retentionBonus: 18, coexist: 76 },
+      { id: 'create', title: 'R&R + Skill 보상 + Create 수익배분·지분 (5-3장)', desc: '직무발명 보상 확장: 사전 합의된 수익 배분으로 최고 성과자의 자발적 축적 극대화', authorMult: 1.48, retentionBonus: 32, coexist: 94 }
+    ];
+
+    const INITIAL_TASKS = [
+      { id: 1, name: '재주문 · 거래처 키맨 관계 판단', cat: '영업', val: 88, prop: 88, loop: 85, note: '매일유업×Lumen 핵심 쌓을 일: 담당자가 바뀌어도 남는 거래처 관계·거절 이유' },
+      { id: 2, name: '가격 · 예외 할인 결정', cat: '영업', val: 82, prop: 78, loop: 68, note: '값×비공개 통과: 경쟁사가 모르는 거래처별 탄력성 판단' },
+      { id: 3, name: '영업 일지 · 회의록 요약', cat: '영업', val: 40, prop: 28, loop: 80, note: '붙이면 끝 / 범용 AI 도구로 누구나 즉시 확보 가능' },
+      { id: 4, name: '신제품 배합 · 실험 결과 예측', cat: 'R&D', val: 92, prop: 93, loop: 82, note: '매일유업×NotCo 핵심 쌓을 일: 관능 평가 되먹임으로 시행 15회→5회' },
+      { id: 5, name: '실패한 실험 기록 · 원인 추적', cat: 'R&D', val: 78, prop: 88, loop: 62, note: '공개 논문에 없는 실패 데이터가 핵심 자산' },
+      { id: 6, name: '논문 · 특허 조사 요약', cat: 'R&D', val: 72, prop: 20, loop: 70, note: '빌리면 끝: 공개된 지식 영역 — 자체 구축보다 범용 AI 활용' },
+      { id: 7, name: '킬른 불 조절 · 숙련 운전원 판단', cat: '생산', val: 91, prop: 90, loop: 86, note: '한일시멘트×DeepMind 핵심 쌓을 일: AI 추천 거절 순간과 이유 음성 기록' },
+      { id: 8, name: '설비 이상 징후 판정', cat: '생산', val: 80, prop: 76, loop: 72, note: '공정 센서와 정비 결과 라벨 결합 시 강한 축적' },
+      { id: 9, name: '내부 양식용 생산 일일 보고서', cat: '생산', val: 25, prop: 72, loop: 40, note: '쌓아도 돈이 안 됨: 내부 만족·보고 요령에 기록 부담 과다 투입 주의' },
+      { id: 10, name: '로봇 현장 실패 · 사람 개입 기록', cat: '로봇', val: 94, prop: 95, loop: 90, note: 'LG전자×Amazon 핵심 쌓을 일: 실패·개입 데이터가 자체 모델 성능을 결정' },
+      { id: 11, name: '장비 매뉴얼 Q&A · A/S 접수', cat: '로봇', val: 35, prop: 30, loop: 75, note: '붙이면 끝: 기존 매뉴얼을 RAG/AI에 연결하면 충분' },
+      { id: 12, name: '결제 사기 · 차지백 탐지 판단', cat: '금융·법무', val: 95, prop: 92, loop: 95, note: 'Stripe 핵심 쌓을 일: 네트워크 이력 + 실제 분쟁 라벨 → 탐지율 59%→97%' },
+      { id: 13, name: '법률 판례 검색 · 일반 계약서 초안', cat: '금융·법무', val: 80, prop: 18, loop: 65, note: '빌리면 끝 (대체 고위험!): AI 공급자 플러그인 진입 시 가치 급락 구간' },
+      { id: 14, name: '협상 · 특수 계약 조건 판단', cat: '금융·법무', val: 86, prop: 84, loop: 78, note: '실제 분쟁 결과와 법무 수정 이유를 Skill에 누적할 때 해자 형성' }
+    ];
+
+    const SKILL_TEMPLATES = {
+      contract: `# 해외 AI 파트너 계약 검토 — 내 판단 기준 (SKILL.md)
+
+## 1. 실행 조건 (빌림: 연결 · 자동 실행)
+- 트리거: 파트너사 수정본 계약서 메일 도착 또는 Teams @멘션
+- 참조 연결: Outlook 메일 + Teams 화상회의 녹취 + OneDrive LOI 초안
+
+## 2. 핵심 검토 원칙 (쌓음: 내 판단 기준)
+- 배경 IP(Background IP)는 각자 소유, 공동 개발 산출물만 공동 소유 명시
+- 데이터 처리 조항은 사내 DPA 및 외부 AI 학습 금지 조항과의 충돌부터 점검
+- 단계(Phase)별 산출물 범위와 정산 비용은 별첨 테이블로 분리 기재
+
+## 3. 승인 게이트 (사람의 판단)
+- 쟁점표와 회신 초안 자동 생성 → 발송 전 반드시 담당자 승인
+
+## 4. 고친 이유 누적 로그 (★ 노하우가 두꺼워지는 칸)
+- [2026-11-12] AI 초안은 상대방 면책 조항을 수용했으나, 책임 한도(Cap)는 법무팀 확인 필수 규칙 추가
+- [2026-11-28] PoC 데이터 파기 기한을 '종료 후 90일 → 30일 이내 확인서 제출'로 기준 강화`,
+      sales: `# 주요 거래처 미팅 브리핑 · 단가 협상 (SKILL.md)
+
+## 1. 실행 조건 (빌림: 연결 · 자동 실행)
+- 트리거: 캘린더 거래처 방문 일정 24시간 전
+- 참조 연결: 출고 실적 + 매출 추이 + 과거 미팅 녹음 요약 + 클레임 이력
+
+## 2. 핵심 제안 기준 (쌓음: 내 판단 기준)
+- 단순 단가 할인 대신 '행사 진열 위치 + 신제품 묶음 출고' 조건으로 마진 방어
+- 키맨(바이어) 교체 시 직전 2분기 거절 사유와 선호 포맷을 브리핑 상단에 요약
+
+## 3. 현실 채점 연결 (3-2장 루프)
+- 미팅 후 30일 내 재주문율·출고량 변화를 자동 태깅하여 다음 제안 초안에 반영
+
+## 4. 고친 이유 누적 로그 (★ 노하우가 두꺼워지는 칸)
+- [2026-11-05] A유통점은 AI가 제안한 5% 일괄 할인보다 '초도 물량 반품 보장'에 성사율이 2.1배 높음
+- [2026-12-01] B대리점 거절 사유가 가격 아닌 '납품 리드타임'이었음을 반영해 물류 옵션 우선 제시`,
+      rnd: `# 가공유 신제품 배합 · 원가 예측 시뮬레이션 (SKILL.md)
+
+## 1. 실행 조건 (빌림: 연결 · 자동 실행)
+- 트리거: 신규 제품 컨셉 스펙(당도·단백질·목표 원가) 입력
+- 참조 연결: 통합 배합 DB(두드림·SAP·QMS) + 과거 실패 실험 기록
+
+## 2. 배합 추천 및 필터 기준 (쌓음: 내 판단 기준)
+- 목표 원가 ±3% 이내이면서 열처리 공정 점도 안정성이 검증된 원료 조합 우선 제시
+- 과거 관능 평가에서 '뒷맛 이취' 탈락 이력이 있는 대체당 비율은 사전 경고
+
+## 3. 현실 채점 연결 (관능 평가 되먹임)
+- 시제품 제작 후 패널 관능 점수 및 분석치와 AI 예측치 간 오차를 배합 번호별 자동 저장
+
+## 4. 고친 이유 누적 로그 (★ 노하우가 두꺼워지는 칸)
+- [2026-10-18] 저지방 원유 변경 시 AI 예측 점도가 실제보다 12% 낮게 나오는 편향 보정 규칙 추가
+- [2026-11-22] 코코아 함량 0.4% 상향 시 안정제 비율 동시 조정 필요 (시행 횟수 15회→5회 단축 기여)`,
+      mfg: `# 시멘트 소성공정 킬른 불 조절 이상 판단 (SKILL.md)
+
+## 1. 실행 조건 (빌림: 연결 · 자동 실행)
+- 트리거: 킬른 온도·연료 투입·배기가스 센서 이상 징후 감지
+- 참조 연결: 최근 24시간 운전 로그 + 교대 일지 + 4시간 뒤 클링커 품질 분석값
+
+## 2. 안전장치 및 운영 원칙 (쌓음: 숙련 운전원의 감)
+- AI는 이상 경보 및 조절안 추천만 수행, 최종 조작은 숙련 운전원이 결정
+- 신뢰도 85% 미만 또는 설비 안전 한계 근접 시 즉시 기존 자동 제어 규칙(APC)으로 복귀
+
+## 3. 거절 기록 및 매주 보정 루프
+- 운전원이 AI 추천을 거절한 순간, 현장 음성으로 '거절 이유'를 10초 기록
+- 몇 시간 뒤 품질·연료비 결과로 AI 추천 vs 운전원 판단을 채점해 매주 모델 보정
+
+## 4. 고친 이유 누적 로그 (★ 노하우가 두꺼워지는 칸)
+- [2026-11-03] 우천 후 원료 수분 급증 시 AI의 연료 즉시 증량 추천을 거절하고 15분 지연 투입이 코팅 안정에 유리`
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      activeTab: 'sim',
+      activePreset: 'custom',
+      chartMode: 'cumNet',
+      params: { ...PRESETS[0].params },
+      tasks: INITIAL_TASKS.map(t => ({ ...t })),
+      selectedTaskId: 1,
+      matrixFilter: 'all',
+      skill: { teamSize: 300, authorRate: 35, reuseRate: 55, deepAlloc: 60, rewardMode: 'usage', template: 'contract' },
+      snapshots: []
+    };
+
+    // =========================================================================
+    // 3. SIMULATION ENGINE
+    // =========================================================================
+    function runSimulation(p) {
+      const stageObj = STAGE_LABELS.find(s => s.id === p.redesignStage) || STAGE_LABELS[1];
+      const actionObj = ACTION_LABELS.find(a => a.id === p.actionScope) || ACTION_LABELS[1];
+      const cycleObj = CYCLE_MODES[p.cycleSpeed] || CYCLE_MODES.medium;
+
+      const I = p.integration / 100;
+      const fInt = 0.45 + 0.55 * I;
+      const l1 = p.loop1 / 100, l2 = p.loop2 / 100, l3 = p.loop3 / 100, l4 = p.loop4 / 100;
+
+      const geoMean = Math.pow(Math.max(0.0001, l1 * l2 * l3 * l4), 0.25);
+      const minStep = Math.min(l1, l2, l3, l4);
+      const loopQuality = (l1 === 0 || l2 === 0 || l3 === 0 || l4 === 0)
+        ? 0.25 * ((l1 + l2 + l3 + l4) / 4) * 0.4
+        : 0.52 * geoMean + 0.48 * minStep;
+
+      const V = p.valueScore / 100;
+      const P = p.propScore / 100;
+      const U = p.skillCulture / 100;
+      const extMult = p.blockExt ? 1.0 : 0.55;
+
+      const filterQuality = Math.pow(V, 0.55) * Math.pow(P, 0.65) * extMult;
+      const orgMult = 0.72 + 0.48 * U;
+
+      const gMax = 0.38 * stageObj.val * fInt * actionObj.val;
+      const monthlyBase = p.baseCost / 12;
+
+      const maxStockCap = 100 * cycleObj.durability * (0.55 + 0.45 * filterQuality);
+      let K = 0;
+      for (let h = 0; h < p.headStart; h++) {
+        const inflow = 7.5 * loopQuality * filterQuality * orgMult * fInt * (0.7 + 0.3 * cycleObj.rate * 8);
+        K = Math.min(maxStockCap, K + inflow * (1 - K / (maxStockCap * 1.15)) - cycleObj.decay * 0.5 * K);
+      }
+
+      let K_comp = 0;
+      const compStageVal = Math.max(0.55, stageObj.val * 0.9);
+      const compGMax = 0.38 * compStageVal * 0.72 * Math.min(actionObj.val, 0.84);
+
+      const series = [];
+      let cumNet = 0, cumCompNet = 0, cumGross = 0, cumPremium = 0, cumVendorLeak = 0, cumCustLeak = 0, cumErosion = 0;
+      let crossoverMonth = null;
+
+      for (let t = 0; t <= 36; t++) {
+        const adopt = 1 / (1 + Math.exp(-0.28 * (t - actionObj.delay)));
+        const compAdopt = 1 / (1 + Math.exp(-0.26 * (t - 6)));
+        const commod = 1 / (1 + Math.exp(-0.22 * (t - 10)));
+
+        if (t > 0) {
+          const flywheel = 1 + 0.75 * (K / 100);
+          const effectiveInflow = 9.2 * cycleObj.rate * 7.5 * loopQuality * filterQuality * orgMult * fInt * (0.4 + 0.6 * adopt) * flywheel;
+          const effDecay = cycleObj.decay * (p.blockExt ? 0.85 : 1.55);
+          K = Math.max(0, Math.min(maxStockCap, K + effectiveInflow * (1 - K / (maxStockCap * 1.12)) - effDecay * K));
+
+          const compInflow = 9.2 * 0.12 * 7.5 * 0.14 * 0.35 * 0.75 * 0.70 * compAdopt;
+          K_comp = Math.max(0, Math.min(28, K_comp + compInflow * (1 - K_comp / 32) - 0.045 * K_comp));
+        }
+
+        const moat = Math.min(1, K / 88);
+        const compMoat = Math.min(1, K_comp / 88);
+
+        const gross = monthlyBase * gMax * adopt;
+        const compGross = monthlyBase * compGMax * compAdopt;
+
+        const vendorShare = 0.13 + 0.07 * (1 - moat);
+        const custShare = (0.24 + 0.56 * commod) * (1 - 0.74 * moat);
+        const totalLeakShare = Math.min(0.96, vendorShare + custShare);
+
+        const vendorLeak = gross * vendorShare;
+        const custLeak = gross * Math.min(custShare, 0.96 - vendorShare);
+        const retainedSavings = gross * (1 - totalLeakShare);
+
+        const compVendorShare = 0.18;
+        const compCustShare = (0.26 + 0.56 * commod) * (1 - 0.74 * compMoat);
+        const compRetained = compGross * Math.max(0.03, 1 - compVendorShare - compCustShare);
+
+        const premium = monthlyBase * 0.34 * Math.pow(moat, 1.2) * V * cycleObj.durability;
+        const compPremium = monthlyBase * 0.34 * Math.pow(compMoat, 1.2) * V * 0.85;
+
+        const replaceRisk = (1 - P) * (p.blockExt ? 0.65 : 1.0) * (1 - 0.55 * moat);
+        const erosion = monthlyBase * 0.16 * replaceRisk * commod;
+        const compErosion = monthlyBase * 0.16 * Math.max(0.35, 1 - P * 0.6) * commod;
+
+        const monthlyNet = retainedSavings + premium - erosion;
+        const compMonthlyNet = compRetained + compPremium - compErosion;
+
+        if (t > 0) {
+          cumNet += monthlyNet;
+          cumCompNet += compMonthlyNet;
+          cumGross += gross;
+          cumPremium += premium;
+          cumVendorLeak += vendorLeak;
+          cumCustLeak += custLeak;
+          cumErosion += erosion;
+          if (crossoverMonth === null && monthlyNet > compMonthlyNet * 1.15 && t >= 2) {
+            crossoverMonth = t;
+          }
+        }
+
+        series.push({
+          t, K, moat, gross, vendorLeak, custLeak, retainedSavings,
+          premium, erosion, monthlyNet, compMonthlyNet, cumNet, cumCompNet, cumPremium
+        });
+      }
+
+      const finalPt = series[36];
+      const upperScore = Math.round((stageObj.val * 0.45 + fInt * 0.30 + actionObj.val * 0.25) * 100);
+      const loopPct = Math.round(loopQuality * 100);
+      const moatScore = Math.round(Math.min(100, finalPt.K));
+
+      const compCatchupRate = Math.max(0.6, 2.2 * cycleObj.rate * 7.5 * 0.42 * filterQuality);
+      const catchUpMonths = finalPt.K <= 8 ? 0 : Math.min(48, +(finalPt.K / (compCatchupRate * 1.35) + (p.headStart * 0.45)).toFixed(1));
+
+      const replaceRiskPct = Math.round((1 - P) * (p.blockExt ? 0.65 : 1.0) * (1 - 0.55 * finalPt.moat) * 100);
+      const totalScore = Math.round(Math.max(0, Math.min(100, upperScore * 0.28 + loopPct * 0.32 + moatScore * 0.28 + (100 - replaceRiskPct) * 0.12)));
+
+      const retentionPct = (finalPt.gross + finalPt.premium) > 0
+        ? Math.round(((finalPt.retainedSavings + finalPt.premium) / (finalPt.gross + finalPt.premium)) * 100)
+        : 0;
+
+      let grade = { label: '평균화 · 누출 구간', tone: 'warning', desc: '빌린 지능 효율이 고객 가격 인하와 AI 벤더로 새고 있습니다. 루프 병목 해소가 시급합니다.' };
+      if (replaceRiskPct >= 52 && moatScore < 35) {
+        grade = { label: '공급자 대체 고위험', tone: 'error', desc: '공개 지식 비중이 높아 AI 공급자 기능 진입 시 기존 사업 가치가 직접 대체될 위험이 큽니다.' };
+      } else if (totalScore >= 76 && loopPct >= 65 && moatScore >= 55) {
+        grade = { label: '노하우 해자 구축 (상위 7.5%)', tone: 'success', desc: '쓸수록 경쟁 격차가 벌어지는 복리 데이터 엔진이 가동 중입니다.' };
+      } else if (totalScore >= 56 && loopPct >= 40) {
+        grade = { label: '전환 가속 · 루프 형성기', tone: 'primary', desc: '재설계 효율이 가시화되고 있으며, 노하우 루프 병목을 해소하면 상위 7.5%로 도약합니다.' };
+      }
+
+      const loopSteps = [
+        { key: 'loop1', stepLabel: '1단계', title: '저절로 쌓임 (업무 중 자동 기록)', val: p.loop1, hint: '수기 입력을 없애고 업무 도구(CRM·메일·설비 로그)에서 자동 적재하세요.' },
+        { key: 'loop2', stepLabel: '2단계', title: 'AI가 고름 (수정·거절 순간 포착)', val: p.loop2, hint: '숙련자가 AI 초안/추천을 수정·거절한 순간과 이유를 트리거로 포착하세요.' },
+        { key: 'loop3', stepLabel: '3단계', title: '현실이 채점 (실제 결과 자동 라벨)', val: p.loop3, hint: '매출·재주문율·품질 분석·분쟁 결과를 AI 판단 로그와 자동 매핑하세요.' },
+        { key: 'loop4', stepLabel: '4단계', title: '다시 돌아감 (개선 모델·Skill 재배포)', val: p.loop4, hint: '채점된 판단을 월/주 단위로 Skill 또는 모델에 재배포하는 파이프라인을 닫으세요.' }
+      ];
+      const bottleneck = [...loopSteps].sort((a, b) => a.val - b.val)[0];
+
+      return {
+        series, finalPt, upperScore, loopPct, moatScore, totalScore,
+        replaceRiskPct, retentionPct, catchUpMonths, cumNet, cumCompNet,
+        cumGross, cumPremium, cumVendorLeak, cumCustLeak, cumErosion,
+        crossoverMonth, grade, loopSteps, bottleneck
+      };
+    }
+
+    // =========================================================================
+    // 4. HELPERS & BADGE STYLES (Reference Aesthetic)
+    // =========================================================================
+    function fmtNum(n) {
+      return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function pillBadgeClass(tone) {
+      if (tone === 'success') return 'bg-[#DCFCE7] text-[#15803D]';
+      if (tone === 'error') return 'bg-[#FFE4E6] text-[#BE123C]';
+      if (tone === 'warning') return 'bg-[#FFEDD5] text-[#C2410C]';
+      if (tone === 'muted') return 'bg-[#F1F5F9] text-[#64748B]';
+      if (tone === 'dark') return 'bg-[#101928] text-white';
+      return 'bg-[#EBF0FF] text-[#2454F5]';
+    }
+
+    function classifyQuadrant(val, prop) {
+      if (val >= 50 && prop >= 50) return { id: 'build', label: '★ 쌓을 노하우', tone: 'primary', advice: '결과에 돈이 걸리고 남이 모름 — 테슬라 4단계 루프 최우선 구축 대상' };
+      if (val >= 50 && prop < 50) return { id: 'rent', label: '빌리면 끝 (대체 주의)', tone: 'warning', advice: '값은 있지만 공개된 지식 — 범용 AI를 빌려 쓰고 차별화 지점을 이동' };
+      if (val < 50 && prop >= 50) return { id: 'waste', label: '쌓아도 돈이 안 됨', tone: 'error', advice: '내부 만족·보고 요령 — 기록 부담만 늘어나므로 축적 투자 최소화' };
+      return { id: 'attach', label: '붙이면 끝 (RAG)', tone: 'muted', advice: '공개돼도 무관한 사내 규정·매뉴얼 — 빌린 AI에 문서만 붙여 즉시 활용' };
+    }
+
+    // =========================================================================
+    // 5. RENDER FUNCTIONS
+    // =========================================================================
+    function renderPresets() {
+      const container = document.getElementById('presetButtons');
+      const activeObj = PRESETS.find(p => p.id === state.activePreset);
+      document.getElementById('activePresetDesc').textContent = activeObj ? activeObj.desc : '';
+
+      container.innerHTML = PRESETS.map(pr => {
+        const active = pr.id === state.activePreset;
+        return `
+          <button data-preset="${pr.id}" class="preset-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer transition ${
+            active
+              ? 'bg-[#2454F5] text-white shadow-sm'
+              : 'bg-[#E8ECF4] text-[#475569] hover:bg-[#DCE2EE] hover:text-[#0F172A]'
+          }">
+            ${pr.name}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pr = PRESETS.find(x => x.id === btn.dataset.preset);
+          if (!pr) return;
+          state.activePreset = pr.id;
+          state.params = { ...pr.params };
+          syncControlsFromState();
+          renderAll();
+        });
+      });
+    }
+
+    // Hero Duo Cards — Directly inspired by the White Card ("5만원") + Dark Navy Card ("1002-7889-5486")
+    function renderHeroMetrics(res) {
+      const diffVsComp = res.cumNet - res.cumCompNet;
+      const el = document.getElementById('heroMetrics');
+      el.innerHTML = `
+        <!-- Left Hero White Card (Matches "1인·매월 5만원" + 3 Pills + Periwinkle Callout Bar) -->
+        <div class="lg:col-span-6 card-white p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="text-sm font-extrabold text-[#0F172A]">기업 · AI 경쟁력 지수</div>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-[#2454F5]">${res.totalScore}점</span>
+                <span class="text-sm font-bold text-[#94A3B8]">/ 100</span>
+              </div>
+            </div>
+            <!-- 3 Mini Metric Pills (Mirroring 10월 / 11월 / 12월 pills) -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8ECF4] text-[#475569] tabular-nums">
+                재설계 ${res.upperScore}
+              </span>
+              <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#2454F5] text-white tabular-nums">
+                루프 ${res.loopPct}%
+              </span>
+              <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#2454F5] text-white tabular-nums">
+                해자 ${res.moatScore}
+              </span>
+            </div>
+          </div>
+
+          <!-- Periwinkle Soft Notice Bar (Mirroring "잔액은 전체모임 참석 여부에 따라...") -->
+          <div class="px-4 py-3 rounded-xl bg-[#EBF0FF] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-[#1E3A8A]">↻ ${res.grade.desc}</span>
+            <span class="px-2.5 py-0.5 rounded-full font-extrabold shrink-0 ${pillBadgeClass(res.grade.tone)}">${res.grade.label}</span>
+          </div>
+        </div>
+
+        <!-- Right Hero Dark Navy Card (Matches "모임 계좌 1002-7889-5486" + Blue Pill) -->
+        <div class="lg:col-span-6 card-navy p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-semibold text-[#94A3B8]">36개월 누적 순가치 (가치 누출 제외)</span>
+            <span class="px-3.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${diffVsComp >= 0 ? 'bg-[#2454F5] text-white' : 'bg-[#E11D48] text-white'}">
+              경쟁사 대비 ${diffVsComp >= 0 ? '+' : ''}${diffVsComp.toFixed(1)}억
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-2.5">
+            <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-white">${res.cumNet.toFixed(1)}억</span>
+            <span class="text-sm font-semibold text-[#94A3B8]">원 (노하우 프리미엄 +${res.cumPremium.toFixed(1)}억)</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#94A3B8] pt-1">
+            <span>추격 소요 <strong class="text-white font-bold tabular-nums">${res.catchUpMonths}개월</strong></span>
+            <span>가치 잔존율 <strong class="text-white font-bold tabular-nums">${res.retentionPct}%</strong></span>
+            <span>대체 리스크 <strong class="font-bold tabular-nums ${res.replaceRiskPct >= 45 ? 'text-[#FB7185]' : 'text-[#4ADE80]'}">${res.replaceRiskPct}%</strong></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStageAndCyclePills() {
+      const sp = document.getElementById('stagePills');
+      sp.innerHTML = STAGE_LABELS.map(s => {
+        const active = state.params.redesignStage === s.id;
+        return `
+          <button data-stage="${s.id}" class="stage-pill px-2 py-2 rounded-xl text-xs text-center cursor-pointer transition ${
+            active
+              ? 'bg-[#2454F5] text-white font-extrabold shadow-sm'
+              : 'bg-[#F1F4F9] text-[#64748B] font-semibold hover:bg-[#E2E8F0] hover:text-[#0F172A]'
+          }">
+            <div>${s.short}</div>
+            <div class="truncate opacity-90">${s.name}</div>
+          </button>
+        `;
+      }).join('');
+      sp.querySelectorAll('.stage-pill').forEach(b => {
+        b.addEventListener('click', () => {
+          state.params.redesignStage = Number(b.dataset.stage);
+          state.activePreset = 'custom';
+          renderAll();
+        });
+      });
+
+      const cp = document.getElementById('cyclePills');
+      cp.innerHTML = Object.values(CYCLE_MODES).map(c => {
+        const active = state.params.cycleSpeed === c.id;
+        return `
+          <button data-cycle="${c.id}" class="cycle-pill px-2 py-2 rounded-xl text-xs text-center cursor-pointer transition ${
+            active
+              ? 'bg-[#101928] text-white font-extrabold'
+              : 'bg-[#F1F4F9] text-[#64748B] font-semibold hover:bg-[#E2E8F0] hover:text-[#0F172A]'
+          }">
+            <div>${c.label}</div>
+            <div class="opacity-80">${c.sub}</div>
+          </button>
+        `;
+      }).join('');
+      cp.querySelectorAll('.cycle-pill').forEach(b => {
+        b.addEventListener('click', () => {
+          state.params.cycleSpeed = b.dataset.cycle;
+          state.activePreset = 'custom';
+          renderAll();
+        });
+      });
+    }
+
+    function syncControlsFromState() {
+      const p = state.params;
+      document.getElementById('inpIntegration').value = p.integration;
+      document.getElementById('inpActionScope').value = p.actionScope;
+      document.getElementById('inpBaseCost').value = p.baseCost;
+      document.getElementById('inpLoop1').value = p.loop1;
+      document.getElementById('inpLoop2').value = p.loop2;
+      document.getElementById('inpLoop3').value = p.loop3;
+      document.getElementById('inpLoop4').value = p.loop4;
+      document.getElementById('inpValueScore').value = p.valueScore;
+      document.getElementById('inpPropScore').value = p.propScore;
+      document.getElementById('inpHeadStart').value = p.headStart;
+      document.getElementById('inpSkillCulture').value = p.skillCulture;
+      document.getElementById('inpBlockExt').checked = p.blockExt;
+    }
+
+    function updateControlLabels(res) {
+      const p = state.params;
+      const stageObj = STAGE_LABELS.find(s => s.id === p.redesignStage);
+      const actObj = ACTION_LABELS.find(a => a.id === p.actionScope);
+      const cycObj = CYCLE_MODES[p.cycleSpeed];
+
+      document.getElementById('badgeUpperScore').textContent = `${res.upperScore}점`;
+      document.getElementById('badgeLoopScore').textContent = `루프 ${res.loopPct}%`;
+      document.getElementById('valRedesignStage').textContent = `${stageObj.short} · ${stageObj.name}`;
+      document.getElementById('valIntegration').textContent = `${p.integration}%`;
+      document.getElementById('valActionScope').textContent = actObj.name;
+      document.getElementById('valBaseCost').textContent = `연 ${fmtNum(p.baseCost)}억 원`;
+      document.getElementById('valLoop1').textContent = `${p.loop1}%`;
+      document.getElementById('valLoop2').textContent = `${p.loop2}%`;
+      document.getElementById('valLoop3').textContent = `${p.loop3}%`;
+      document.getElementById('valLoop4').textContent = `${p.loop4}%`;
+      document.getElementById('valValueScore').textContent = `${p.valueScore}점`;
+      document.getElementById('valPropScore').textContent = `${p.propScore}점`;
+      document.getElementById('valCycleDesc').textContent = cycObj.desc;
+      document.getElementById('valHeadStart').textContent = `${p.headStart}개월 선점`;
+      document.getElementById('valSkillCulture').textContent = `${p.skillCulture}%`;
+    }
+
+    function renderForecastChart(res) {
+      const svg = document.getElementById('forecastSvg');
+      const tooltip = document.getElementById('forecastTooltip');
+      const mode = state.chartMode;
+
+      document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = `chart-mode-btn px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition ${
+          active ? 'bg-[#2454F5] text-white' : 'bg-[#F1F4F9] text-[#64748B] hover:text-[#0F172A]'
+        }`;
+      });
+
+      const W = 700, H = 300;
+      const pad = { top: 24, right: 24, bottom: 38, left: 54 };
+      const cw = W - pad.left - pad.right;
+      const ch = H - pad.top - pad.bottom;
+
+      const getVals = (pt) => {
+        if (mode === 'cumNet') return { ours: pt.cumNet, comp: pt.cumCompNet, sub: pt.cumPremium, unit: '억원' };
+        if (mode === 'monthly') return { ours: pt.monthlyNet, comp: pt.compMonthlyNet, sub: pt.premium, unit: '억/월' };
+        return { ours: pt.K, comp: Math.min(28, pt.t * 0.55), sub: pt.moat * 100, unit: '점' };
+      };
+
+      const pts = res.series.map(pt => ({ t: pt.t, ...getVals(pt) }));
+      const allVals = pts.flatMap(d => [d.ours, d.comp, d.sub, 0]);
+      const minY = Math.min(0, ...allVals);
+      const maxY = Math.max(10, ...allVals) * 1.12;
+      const spanY = Math.max(1, maxY - minY);
+
+      const xPos = (t) => pad.left + (t / 36) * cw;
+      const yPos = (v) => pad.top + ch - ((v - minY) / spanY) * ch;
+
+      const makePath = (key) => pts.map((d, i) => `${i === 0 ? 'M' : 'L'}${xPos(d.t).toFixed(1)},${yPos(d[key]).toFixed(1)}`).join(' ');
+      const areaPath = `${makePath('ours')} L${xPos(36).toFixed(1)},${yPos(0).toFixed(1)} L${xPos(0).toFixed(1)},${yPos(0).toFixed(1)} Z`;
+
+      let gridHtml = '';
+      for (let i = 0; i <= 5; i++) {
+        const val = minY + (spanY * i) / 5;
+        const y = yPos(val);
+        gridHtml += `
+          <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#E2E8F0" stroke-dasharray="3,4" />
+          <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="12" font-weight="600">${val.toFixed(mode === 'monthly' ? 1 : 0)}</text>
+        `;
+      }
+
+      let xTicksHtml = '';
+      [0, 6, 12, 18, 24, 30, 36].forEach(m => {
+        const x = xPos(m);
+        xTicksHtml += `
+          <text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#64748B" font-size="12" font-weight="600">${m === 0 ? '현재' : m + '개월'}</text>
+        `;
+      });
+
+      const zeroY = yPos(0);
+      const unitLabel = pts[0].unit;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2454F5" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#2454F5" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        <line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${W - pad.right}" y2="${zeroY.toFixed(1)}" stroke="#94A3B8" stroke-width="1" />
+        ${xTicksHtml}
+        <text x="${pad.left}" y="14" fill="#64748B" font-size="12" font-weight="600">단위: ${unitLabel}</text>
+
+        <path d="${areaPath}" fill="url(#blueGrad)" />
+        <path d="${makePath('sub')}" fill="none" stroke="#0D9488" stroke-width="2.2" opacity="0.9" />
+        <path d="${makePath('comp')}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6,5" />
+        <path d="${makePath('ours')}" fill="none" stroke="#2454F5" stroke-width="3.2" stroke-linecap="round" />
+
+        <circle cx="${xPos(36)}" cy="${yPos(pts[36].ours)}" r="5.5" fill="#2454F5" stroke="#ffffff" stroke-width="2" />
+        <circle cx="${xPos(36)}" cy="${yPos(pts[36].comp)}" r="4.5" fill="#94A3B8" stroke="#ffffff" stroke-width="1.5" />
+
+        <line id="hoverLine" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ch}" stroke="#101928" stroke-width="1.2" stroke-dasharray="3,3" opacity="0" />
+        <circle id="hoverDotOurs" cx="0" cy="0" r="5.5" fill="#2454F5" stroke="#ffffff" stroke-width="2.5" opacity="0" />
+        <circle id="hoverDotComp" cx="0" cy="0" r="4.5" fill="#64748B" stroke="#ffffff" stroke-width="2" opacity="0" />
+        <rect id="chartHitArea" x="${pad.left}" y="${pad.top}" width="${cw}" height="${ch}" fill="transparent" style="cursor:crosshair" />
+      `;
+
+      const co = document.getElementById('crossoverCallout');
+      co.textContent = res.crossoverMonth
+        ? `분기점: ${res.crossoverMonth}개월 차부터 단순 도입 경쟁사 압도`
+        : `경고: 36개월 내 뚜렷한 해자 격차 미형성`;
+
+      const hit = svg.querySelector('#chartHitArea');
+      const hLine = svg.querySelector('#hoverLine');
+      const hOurs = svg.querySelector('#hoverDotOurs');
+      const hComp = svg.querySelector('#hoverDotComp');
+
+      hit.addEventListener('mousemove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        const m = Math.max(0, Math.min(36, Math.round(((relX - pad.left) / cw) * 36)));
+        const d = pts[m];
+        const cx = xPos(m);
+
+        hLine.setAttribute('x1', cx); hLine.setAttribute('x2', cx); hLine.setAttribute('opacity', '1');
+        hOurs.setAttribute('cx', cx); hOurs.setAttribute('cy', yPos(d.ours)); hOurs.setAttribute('opacity', '1');
+        hComp.setAttribute('cx', cx); hComp.setAttribute('cy', yPos(d.comp)); hComp.setAttribute('opacity', '1');
+
+        const subTitle = mode === 'stock' ? '해자 방어력' : '노하우 프리미엄';
+        tooltip.style.opacity = '1';
+        tooltip.innerHTML = `
+          <div class="font-extrabold text-white mb-1">${m}개월 차 예측</div>
+          <div class="flex justify-between gap-4 text-[#CBD5E1]">
+            <span>우리 기업</span>
+            <span class="font-extrabold tabular-nums text-[#60A5FA]">${d.ours.toFixed(1)} ${unitLabel}</span>
+          </div>
+          <div class="flex justify-between gap-4 text-[#94A3B8]">
+            <span>단순 도입 경쟁사</span>
+            <span class="font-bold tabular-nums">${d.comp.toFixed(1)} ${unitLabel}</span>
+          </div>
+          <div class="flex justify-between gap-4 text-[#CBD5E1]">
+            <span>${subTitle}</span>
+            <span class="font-bold tabular-nums text-[#2DD4BF]">${d.sub.toFixed(1)} ${mode === 'stock' ? '%' : unitLabel}</span>
+          </div>
+        `;
+      });
+
+      hit.addEventListener('mouseleave', () => {
+        hLine.setAttribute('opacity', '0');
+        hOurs.setAttribute('opacity', '0');
+        hComp.setAttribute('opacity', '0');
+        tooltip.style.opacity = '0';
+      });
+    }
+
+    function renderLeakageVisual(res) {
+      const pt = res.finalPt;
+      const totalPool = Math.max(0.01, pt.gross + pt.premium);
+      const pctCust = (pt.custLeak / totalPool) * 100;
+      const pctVendor = (pt.vendorLeak / totalPool) * 100;
+      const pctRetained = (pt.retainedSavings / totalPool) * 100;
+      const pctPrem = (pt.premium / totalPool) * 100;
+
+      const badge = document.getElementById('retentionRatioBadge');
+      badge.textContent = `자사 잔존율 ${res.retentionPct}%`;
+      badge.className = `px-3 py-1 rounded-full text-xs font-extrabold tabular-nums ${
+        res.retentionPct >= 60 ? 'bg-[#2454F5] text-white' : res.retentionPct >= 38 ? 'bg-[#FFEDD5] text-[#C2410C]' : 'bg-[#FFE4E6] text-[#BE123C]'
+      }`;
+
+      document.getElementById('leakageVisual').innerHTML = `
+        <div class="w-full h-9 rounded-full overflow-hidden flex bg-[#F1F4F9] text-xs font-extrabold tabular-nums">
+          <div style="width:${pctCust.toFixed(1)}%" class="bg-[#CBD5E1] text-[#334155] flex items-center justify-center overflow-hidden" title="고객 가격인하 누출">
+            ${pctCust >= 11 ? pctCust.toFixed(0) + '%' : ''}
+          </div>
+          <div style="width:${pctVendor.toFixed(1)}%" class="bg-[#FF7A2F] text-white flex items-center justify-center overflow-hidden" title="AI 벤더 사용료">
+            ${pctVendor >= 10 ? pctVendor.toFixed(0) + '%' : ''}
+          </div>
+          <div style="width:${pctRetained.toFixed(1)}%" class="bg-[#101928] text-white flex items-center justify-center overflow-hidden" title="재설계 잔존 이익">
+            ${pctRetained >= 10 ? pctRetained.toFixed(0) + '%' : ''}
+          </div>
+          <div style="width:${pctPrem.toFixed(1)}%" class="bg-[#2454F5] text-white flex items-center justify-center overflow-hidden" title="고유 노하우 프리미엄">
+            ${pctPrem >= 10 ? pctPrem.toFixed(0) + '%' : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 rounded-2xl bg-[#F4F6FA]">
+            <div class="flex items-center gap-1.5 text-[#64748B] font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#CBD5E1] inline-block"></span>고객에게 누출
+            </div>
+            <div class="mt-1.5 font-black text-base tabular-nums text-[#0F172A]">연 ${(pt.custLeak * 12).toFixed(1)}억</div>
+            <div class="text-[#94A3B8] mt-0.5">가격 인하·성과 연동</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#F4F6FA]">
+            <div class="flex items-center gap-1.5 text-[#64748B] font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF7A2F] inline-block"></span>AI 벤더로 누출
+            </div>
+            <div class="mt-1.5 font-black text-base tabular-nums text-[#0F172A]">연 ${(pt.vendorLeak * 12).toFixed(1)}억</div>
+            <div class="text-[#94A3B8] mt-0.5">토큰·라이선스 비용</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#F4F6FA]">
+            <div class="flex items-center gap-1.5 text-[#64748B] font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#101928] inline-block"></span>재설계 순잔존
+            </div>
+            <div class="mt-1.5 font-black text-base tabular-nums text-[#0F172A]">연 ${(pt.retainedSavings * 12).toFixed(1)}억</div>
+            <div class="text-[#94A3B8] mt-0.5">우리 회사 방어 몫</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#EBF0FF]">
+            <div class="flex items-center gap-1.5 text-[#2454F5] font-bold">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#2454F5] inline-block"></span>노하우 프리미엄
+            </div>
+            <div class="mt-1.5 font-black text-base tabular-nums text-[#2454F5]">+연 ${(pt.premium * 12).toFixed(1)}억</div>
+            <div class="text-[#3B5998] mt-0.5">남이 못 빌리는 초과수익</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Editorial Schedule-Style Rows + Vibrant Orange Bottleneck Bar!
+    function renderLoopFlow(res) {
+      const bn = res.bottleneck;
+      const bnTag = document.getElementById('bottleneckTag');
+      bnTag.textContent = `핵심 병목 · ${bn.stepLabel} (${bn.val}%)`;
+      bnTag.className = `px-3 py-1 rounded-full text-xs font-extrabold ${bn.val < 50 ? 'bg-[#FFE4E6] text-[#BE123C]' : bn.val < 75 ? 'bg-[#FFEDD5] text-[#C2410C]' : 'bg-[#EBF0FF] text-[#2454F5]'}`;
+
+      document.getElementById('loopFlowList').innerHTML = res.loopSteps.map(step => {
+        const isBn = step.key === bn.key;
+        const strong = step.val >= 75;
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-12 shrink-0 text-xs font-extrabold ${isBn ? 'text-[#EA580C]' : strong ? 'text-[#2454F5]' : 'text-[#94A3B8]'}">${step.stepLabel}</span>
+              <span class="font-bold truncate ${isBn ? 'text-[#0F172A]' : strong ? 'text-[#0F172A]' : 'text-[#475569]'}">${step.title}</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0 ml-auto">
+              <div class="w-24 h-2 rounded-full bg-[#E8ECF4] overflow-hidden hidden sm:block">
+                <div class="h-full rounded-full" style="width:${step.val}%; background:${isBn && step.val < 75 ? '#FF7A2F' : '#2454F5'}"></div>
+              </div>
+              <span class="w-10 text-right text-xs font-black tabular-nums ${isBn && step.val < 75 ? 'text-[#EA580C]' : 'text-[#0F172A]'}">${step.val}%</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${isBn && step.val < 75 ? 'bg-[#FFEDD5] text-[#C2410C]' : strong ? 'bg-[#EBF0FF] text-[#2454F5]' : 'bg-[#F1F4F9] text-[#64748B]'}">
+                ${isBn && step.val < 75 ? '병목 구간' : strong ? '자동 가동' : '보강 필요'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const improvedParams = { ...state.params, [bn.key]: Math.min(100, bn.val + 20) };
+      const simImproved = runSimulation(improvedParams);
+      const gain = simImproved.cumNet - res.cumNet;
+
+      const banner = document.getElementById('sensitivityBanner');
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+          <span class="font-black text-[#0F172A]">최우선 개선</span>
+          <span class="font-extrabold text-[#0F172A]">
+            ${bn.stepLabel} (${bn.val}% → ${Math.min(100, bn.val + 20)}%) 개선 시 36개월 순가치
+            <span class="underline decoration-2 underline-offset-2 tabular-nums">+${gain.toFixed(1)}억 원</span>
+          </span>
+        </div>
+        ${bn.val < 100
+          ? `<button id="btnApplyBoost" class="shrink-0 px-4 py-2 rounded-full text-xs font-extrabold bg-[#101928] text-white hover:opacity-90 transition cursor-pointer">★ +20%p 즉시 적용</button>`
+          : `<span class="shrink-0 px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#101928] text-white">최고 수준 도달</span>`
+        }
+      `;
+      const boostBtn = document.getElementById('btnApplyBoost');
+      if (boostBtn) {
+        boostBtn.addEventListener('click', () => {
+          state.params[bn.key] = Math.min(100, state.params[bn.key] + 20);
+          state.activePreset = 'custom';
+          syncControlsFromState();
+          renderAll();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB 2: 2x2 MATRIX
+    // =========================================================================
+    function renderMatrixTab() {
+      const svg = document.getElementById('matrixSvg');
+      const filter = state.matrixFilter;
+      const tasks = filter === 'all' ? state.tasks : state.tasks.filter(t => t.cat === filter);
+
+      const W = 600, H = 430;
+      const pad = { top: 28, right: 24, bottom: 46, left: 54 };
+      const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+
+      const xPos = (p) => pad.left + (p / 100) * cw;
+      const yPos = (v) => pad.top + ch - (v / 100) * ch;
+      const midX = xPos(50), midY = yPos(50);
+
+      let circles = tasks.map(t => {
+        const cx = xPos(t.prop), cy = yPos(t.val);
+        const r = 7 + (t.loop / 100) * 10;
+        const q = classifyQuadrant(t.val, t.prop);
+        const fill = q.id === 'build' ? '#2454F5' : q.id === 'rent' ? '#FF7A2F' : q.id === 'waste' ? '#E11D48' : '#94A3B8';
+        const selected = t.id === state.selectedTaskId;
+        return `
+          <g class="matrix-node cursor-pointer" data-tid="${t.id}">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r + (selected ? 3.5 : 0)).toFixed(1)}"
+              fill="${fill}" fill-opacity="${selected ? 0.96 : 0.78}"
+              stroke="${selected ? '#0F172A' : '#FFFFFF'}" stroke-width="${selected ? 2.5 : 1.8}" />
+            <text x="${cx.toFixed(1)}" y="${(cy - r - 6).toFixed(1)}" text-anchor="middle" font-size="12"
+              fill="#0F172A" font-weight="${selected ? '800' : '600'}">${t.name.length > 13 ? t.name.slice(0, 12) + '…' : t.name}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        <rect x="${pad.left}" y="${pad.top}" width="${cw / 2}" height="${ch / 2}" fill="#FFF7ED" />
+        <rect x="${midX}" y="${pad.top}" width="${cw / 2}" height="${ch / 2}" fill="#EBF0FF" />
+        <rect x="${pad.left}" y="${midY}" width="${cw / 2}" height="${ch / 2}" fill="#F8FAFC" />
+        <rect x="${midX}" y="${midY}" width="${cw / 2}" height="${ch / 2}" fill="#FFF1F2" />
+
+        <rect x="${pad.left}" y="${pad.top}" width="${cw}" height="${ch}" fill="none" stroke="#0F172A" stroke-width="1.5" rx="8" />
+        <line x1="${midX}" y1="${pad.top}" x2="${midX}" y2="${pad.top + ch}" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,4" />
+        <line x1="${pad.left}" y1="${midY}" x2="${pad.left + cw}" y2="${midY}" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,4" />
+
+        <text x="${pad.left + 12}" y="${pad.top + 22}" fill="#C2410C" font-size="12" font-weight="800">빌리면 끝 (공개 지식 · 대체 주의)</text>
+        <text x="${W - pad.right - 12}" y="${pad.top + 22}" text-anchor="end" fill="#2454F5" font-size="13" font-weight="900">★ 쌓을 노하우 (값 × 비공개 통과)</text>
+        <text x="${pad.left + 12}" y="${pad.top + ch - 12}" fill="#64748B" font-size="12" font-weight="700">붙이면 끝 (내부 규정 · RAG)</text>
+        <text x="${W - pad.right - 12}" y="${pad.top + ch - 12}" text-anchor="end" fill="#BE123C" font-size="12" font-weight="800">쌓아도 돈이 안 됨 (기록 부담)</text>
+
+        <text x="${pad.left + cw / 2}" y="${H - 12}" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">② 비공개성 (공개되면 가치가 사라지는가?) →</text>
+        <text x="16" y="${pad.top + ch / 2}" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700" transform="rotate(-90 16 ${pad.top + ch / 2})">① 값 (고객이 결과 차이에 돈을 내는가?) →</text>
+
+        ${circles}
+      `;
+
+      svg.querySelectorAll('.matrix-node').forEach(node => {
+        node.addEventListener('click', () => {
+          state.selectedTaskId = Number(node.dataset.tid);
+          renderMatrixTab();
+        });
+      });
+
+      const totalN = tasks.length;
+      const passFilter = tasks.filter(t => t.val >= 50 && t.prop >= 50);
+      const priorityLoop = passFilter.filter(t => t.loop >= 75);
+
+      document.getElementById('matrixFunnel').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-[#F4F6FA]">
+          <div class="text-xs font-semibold text-[#64748B]">AI 재설계 가능 업무</div>
+          <div class="text-2xl font-black tabular-nums text-[#0F172A] mt-0.5">${totalN}개</div>
+          <div class="text-xs text-[#94A3B8]">빌림 · 효율은 곧 평균</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#EBF0FF]">
+          <div class="text-xs font-bold text-[#2454F5]">① 값 × ② 비공개 통과</div>
+          <div class="text-2xl font-black tabular-nums text-[#2454F5] mt-0.5">${passFilter.length}개</div>
+          <div class="text-xs text-[#3B5998]">${totalN ? Math.round((passFilter.length / totalN) * 100) : 0}% 선별</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#101928] text-white">
+          <div class="text-xs font-bold text-[#94A3B8]">★ 먼저 쌓을 일 (루프 ≥ 75%)</div>
+          <div class="text-2xl font-black tabular-nums text-white mt-0.5">${priorityLoop.length}개</div>
+          <div class="text-xs text-[#60A5FA]">자동 기록 · 현실 채점</div>
+        </div>
+      `;
+
+      const sel = state.tasks.find(t => t.id === state.selectedTaskId) || state.tasks[0];
+      const sq = classifyQuadrant(sel.val, sel.prop);
+      document.getElementById('selectedTaskCard').innerHTML = `
+        <div class="flex items-start justify-between gap-2 pb-2.5 editorial-rule">
+          <div>
+            <span class="text-xs font-bold text-[#2454F5]">${sel.cat} 분야</span>
+            <h3 class="text-base font-extrabold text-[#0F172A]">${sel.name}</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold shrink-0 ${pillBadgeClass(sq.tone)}">${sq.label}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="p-2.5 rounded-2xl bg-[#F4F6FA]">
+            <div class="text-[#64748B] font-semibold">① 값</div>
+            <div class="font-black text-base tabular-nums text-[#0F172A] mt-0.5">${sel.val}점</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-[#F4F6FA]">
+            <div class="text-[#64748B] font-semibold">② 비공개</div>
+            <div class="font-black text-base tabular-nums text-[#0F172A] mt-0.5">${sel.prop}점</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-[#EBF0FF]">
+            <div class="text-[#2454F5] font-bold">루프 가능성</div>
+            <div class="font-black text-base tabular-nums text-[#2454F5] mt-0.5">${sel.loop}%</div>
+          </div>
+        </div>
+        <p class="text-xs text-[#334155] bg-[#F4F6FA] p-3.5 rounded-2xl leading-relaxed">
+          <strong class="text-[#0F172A]">전략 처방:</strong> ${sq.advice}<br/>
+          <span class="text-[#64748B]">${sel.note}</span>
+        </p>
+        <button id="btnLoadTaskToSim" class="w-full py-2.5 rounded-full text-xs font-extrabold bg-[#101928] text-white hover:opacity-90 transition cursor-pointer">
+          이 업무의 값·비공개 점수를 1번 시뮬레이터에 반영 →
+        </button>
+      `;
+
+      document.getElementById('btnLoadTaskToSim').addEventListener('click', () => {
+        state.params.valueScore = Math.round(sel.val / 5) * 5;
+        state.params.propScore = Math.round(sel.prop / 5) * 5;
+        state.activePreset = 'custom';
+        syncControlsFromState();
+        switchTab('sim');
+        renderAll();
+      });
+
+      const sorted = [...state.tasks]
+        .map(t => ({ ...t, score: Math.round(t.val * 0.35 + t.prop * 0.4 + t.loop * 0.25) }))
+        .filter(t => t.val >= 50 && t.prop >= 50)
+        .sort((a, b) => b.score - a.score);
+
+      document.getElementById('priorityTaskList').innerHTML = sorted.map((t, i) => `
+        <div data-pick="${t.id}" class="pick-task py-2.5 flex items-center justify-between gap-2 hover:bg-[#F8FAFC] px-1 rounded-lg cursor-pointer text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-full ${i < 3 ? 'bg-[#2454F5] text-white' : 'bg-[#E8ECF4] text-[#475569]'} flex items-center justify-center font-extrabold tabular-nums shrink-0">${i + 1}</span>
+            <span class="truncate font-bold text-[#0F172A]">${t.name}</span>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#EBF0FF] text-[#2454F5] font-extrabold tabular-nums shrink-0">${t.score}점</span>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.pick-task').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedTaskId = Number(el.dataset.pick);
+          renderMatrixTab();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. TAB 3: SKILLHUB & REWARD SIMULATOR
+    // =========================================================================
+    function renderSkillTab() {
+      const sk = state.skill;
+      const rw = REWARD_MODES.find(r => r.id === sk.rewardMode) || REWARD_MODES[1];
+
+      document.getElementById('valSkTeamSize').textContent = `${fmtNum(sk.teamSize)}명`;
+      document.getElementById('valSkAuthorRate').textContent = `${sk.authorRate}%`;
+      document.getElementById('valSkReuseRate').textContent = `${sk.reuseRate}%`;
+      document.getElementById('valSkDeepAlloc').textContent = `${sk.deepAlloc}%`;
+
+      const rp = document.getElementById('rewardModePills');
+      rp.innerHTML = REWARD_MODES.map(r => {
+        const active = r.id === sk.rewardMode;
+        return `
+          <button data-rw="${r.id}" class="rw-btn text-left p-3.5 rounded-2xl cursor-pointer transition ${
+            active ? 'bg-[#101928] text-white shadow-md' : 'bg-[#F4F6FA] text-[#0F172A] hover:bg-[#E8ECF4]'
+          }">
+            <div class="font-extrabold text-xs flex items-center justify-between gap-2">
+              <span>${r.title}</span>
+              ${active ? '<span class="px-2 py-0.5 rounded-full text-[11px] bg-[#2454F5] text-white">선택됨</span>' : ''}
+            </div>
+            <div class="text-xs mt-1 ${active ? 'text-[#94A3B8]' : 'text-[#64748B]'}">${r.desc}</div>
+          </button>
+        `;
+      }).join('');
+      rp.querySelectorAll('.rw-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.skill.rewardMode = b.dataset.rw;
+          renderSkillTab();
+        });
+      });
+
+      const effAuthor = Math.min(0.95, (sk.authorRate / 100) * rw.authorMult);
+      const reuse = sk.reuseRate / 100;
+      const deep = sk.deepAlloc / 100;
+
+      const pts = [];
+      let activeSkills = 0, cumSavedHours = 0;
+      for (let m = 0; m <= 36; m++) {
+        if (m > 0) {
+          activeSkills += sk.teamSize * effAuthor * 0.085 * (1 + 0.35 * reuse);
+          cumSavedHours += activeSkills * (0.4 + 2.2 * reuse) * 0.85;
+        }
+        const turnoverRetention = Math.min(96, Math.round(18 + (effAuthor * 48) + rw.retentionBonus * 0.85 + Math.min(18, activeSkills / Math.max(1, sk.teamSize) * 4)));
+        pts.push({ m, activeSkills, cumSavedHours, turnoverRetention });
+      }
+
+      const end = pts[36];
+      const newWorkPct = Math.round(12 + deep * 30);
+
+      document.getElementById('skillKpis').innerHTML = `
+        <div class="card-white p-4">
+          <div class="text-xs font-bold text-[#64748B]">3년차 활성 Skill</div>
+          <div class="text-2xl font-black tabular-nums text-[#2454F5] mt-1">${fmtNum(end.activeSkills)}개</div>
+          <div class="text-xs text-[#94A3B8] mt-0.5">1인당 ${(end.activeSkills / sk.teamSize).toFixed(1)}개</div>
+        </div>
+        <div class="card-white p-4">
+          <div class="text-xs font-bold text-[#64748B]">3년 누적 절감 시간</div>
+          <div class="text-2xl font-black tabular-nums text-[#0F172A] mt-1">${fmtNum(end.cumSavedHours)}h</div>
+          <div class="text-xs text-[#94A3B8] mt-0.5">연 약 ${Math.round(end.cumSavedHours / 3 / 2000)}명 FTE</div>
+        </div>
+        <div class="card-white p-4">
+          <div class="text-xs font-bold text-[#64748B]">인력 교체 시 보존</div>
+          <div class="text-2xl font-black tabular-nums text-[#16A34A] mt-1">${end.turnoverRetention}%</div>
+          <div class="text-xs text-[#94A3B8] mt-0.5">담당자 변경 후 유지</div>
+        </div>
+        <div class="card-white p-4">
+          <div class="text-xs font-bold text-[#64748B]">신규 탐색 · 공존</div>
+          <div class="text-2xl font-black tabular-nums text-[#0F172A] mt-1">${newWorkPct}% / ${rw.coexist}</div>
+          <div class="text-xs text-[#94A3B8] mt-0.5">신규 일 확장(기준 27%)</div>
+        </div>
+      `;
+
+      const svg = document.getElementById('skillChartSvg');
+      const W = 680, H = 230, pad = { top: 22, right: 54, bottom: 34, left: 56 };
+      const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+      const maxH = Math.max(100, end.cumSavedHours * 1.12);
+
+      const xP = (m) => pad.left + (m / 36) * cw;
+      const yH = (v) => pad.top + ch - (v / maxH) * ch;
+      const yR = (v) => pad.top + ch - (v / 100) * ch;
+
+      const pathHours = pts.map((d, i) => `${i === 0 ? 'M' : 'L'}${xP(d.m).toFixed(1)},${yH(d.cumSavedHours).toFixed(1)}`).join(' ');
+      const areaHours = `${pathHours} L${xP(36).toFixed(1)},${yH(0).toFixed(1)} L${xP(0).toFixed(1)},${yH(0).toFixed(1)} Z`;
+      const pathRet = pts.map((d, i) => `${i === 0 ? 'M' : 'L'}${xP(d.m).toFixed(1)},${yR(d.turnoverRetention).toFixed(1)}`).join(' ');
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (ch * i) / 4;
+        const hVal = maxH * (1 - i / 4);
+        const rVal = 100 * (1 - i / 4);
+        grid += `
+          <line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3,4" />
+          <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-size="12" font-weight="600">${hVal >= 1000 ? (hVal / 1000).toFixed(0) + 'k' : Math.round(hVal)}</text>
+          <text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="#16A34A" font-size="12" font-weight="700">${Math.round(rVal)}%</text>
+        `;
+      }
+      let xt = [0, 12, 24, 36].map(m => `<text x="${xP(m)}" y="${H - 10}" text-anchor="middle" fill="#64748B" font-size="12" font-weight="600">${m === 0 ? '시작' : m + '개월'}</text>`).join('');
+
+      svg.innerHTML = `
+        ${grid}
+        ${xt}
+        <text x="${pad.left}" y="13" fill="#2454F5" font-size="12" font-weight="700">누적 절감 시간 (h)</text>
+        <text x="${W - pad.right}" y="13" text-anchor="end" fill="#16A34A" font-size="12" font-weight="700">노하우 보존율 (%)</text>
+        <path d="${areaHours}" fill="#2454F5" opacity="0.12" />
+        <path d="${pathHours}" fill="none" stroke="#2454F5" stroke-width="2.8" />
+        <path d="${pathRet}" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-dasharray="6,4" />
+      `;
+
+      document.getElementById('skillMdPreview').textContent = SKILL_TEMPLATES[sk.template] || SKILL_TEMPLATES.contract;
+    }
+
+    // =========================================================================
+    // 8. TAB 4: COMPARISON TABLE & DIAGNOSTIC ROADMAP
+    // =========================================================================
+    function renderReportTab(res) {
+      const trapRes = runSimulation({ ...PRESETS.find(p => p.id === 'trap').params, baseCost: state.params.baseCost });
+      const topRes = runSimulation({ ...PRESETS.find(p => p.id === 'stripe').params, baseCost: state.params.baseCost });
+
+      const rows = [
+        { name: '단순 AI 도입 (평균화 기준선)', r: trapRes, highlight: false },
+        { name: '★ 현재 우리 기업 시뮬레이션', r: res, highlight: true },
+        ...state.snapshots.map(s => ({ name: `스냅샷 · ${s.name}`, r: s.result, highlight: false })),
+        { name: '선도 벤치마크 (Stripe / MS형)', r: topRes, highlight: false }
+      ];
+
+      document.getElementById('comparisonTableBody').innerHTML = rows.map(row => `
+        <tr class="${row.highlight ? 'bg-[#EBF0FF] font-bold' : ''}">
+          <td class="py-3 px-3 text-[#0F172A] font-bold">${row.name}</td>
+          <td class="py-3 px-3 text-right tabular-nums text-[#334155]">${row.r.upperScore}점</td>
+          <td class="py-3 px-3 text-right tabular-nums text-[#334155]">${row.r.loopPct}%</td>
+          <td class="py-3 px-3 text-right tabular-nums font-black text-[#2454F5]">${row.r.cumNet.toFixed(1)}억</td>
+          <td class="py-3 px-3 text-right tabular-nums text-[#334155]">${row.r.retentionPct}%</td>
+          <td class="py-3 px-3 text-right tabular-nums text-[#334155]">${row.r.catchUpMonths}개월</td>
+          <td class="py-3 px-3 text-right tabular-nums text-[#334155]">${row.r.replaceRiskPct}%</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${pillBadgeClass(row.r.grade.tone)}">${row.r.grade.label}</span>
+          </td>
+        </tr>
+      `).join('');
+
+      const p = state.params;
+      const actions = [];
+
+      actions.push({
+        priority: '1순위 · 루프 병목 해소',
+        title: `${res.bottleneck.stepLabel} ${res.bottleneck.title} 강화 (현재 ${res.bottleneck.val}%)`,
+        detail: res.bottleneck.hint,
+        orange: true
+      });
+
+      if (!p.blockExt) {
+        actions.push({
+          priority: '2순위 · 데이터 유출 차단',
+          title: '외부 AI 모델 학습 차단 계약(Zero Data Retention) 즉시 적용',
+          detail: '현재 판단 기록이 외부 범용 AI에 흡수되어 비공개 가치가 희석되고 있습니다. Morgan Stanley와 Tesla처럼 내부 전용 경계를 설정하세요.',
+          tone: 'error'
+        });
+      } else if (p.integration < 70) {
+        actions.push({
+          priority: '2순위 · 데이터 연결 통합',
+          title: `사내 도구·데이터 통합도 상향 (현재 ${p.integration}% → 80%+)`,
+          detail: 'PayPal처럼 흩어진 데이터는 속도를 늦추지만, Stripe처럼 한 네트워크에 모이면 범용 AI가 볼 수 없는 자체 모델이 됩니다.',
+          tone: 'warning'
+        });
+      } else {
+        actions.push({
+          priority: '2순위 · 재설계 단위 확장',
+          title: '개인 생산성 도구를 넘어 업무 방식·전사 KPI 단위로 전환',
+          detail: 'Lumen이 사무 도구→영업 전용→관계 중심→전사 KPI로 단위를 키웠듯, 아낀 시간을 고객 이해와 고부가 판단으로 재배치하세요.',
+          tone: 'primary'
+        });
+      }
+
+      if (p.propScore < 55) {
+        actions.push({
+          priority: '3순위 · 노하우 타깃 재선정',
+          title: '공개 지식 업무에서 벗어나 비공개 판단 영역으로 축적 축 이동',
+          detail: '공개 지식 비중이 높으면 AI 공급자 진입 시 대체 위험이 큽니다. 2번 탭(2×2 매트릭스) 우상단 업무에 집중하세요.',
+          tone: 'error'
+        });
+      } else {
+        actions.push({
+          priority: '3순위 · SkillHub & 기여 보상 결합',
+          title: `숙련자의 '고친 이유'를 Skill로 자산화 (현재 문화 ${p.skillCulture}%)`,
+          detail: 'Skill 활용 실적 보상과 Create 기여 공유 제도를 사전 합의해 베테랑의 암묵지가 자발적으로 축적되게 하세요.',
+          tone: 'success'
+        });
+      }
+
+      document.getElementById('actionRoadmap').innerHTML = actions.map(a => a.orange ? `
+        <div class="banner-orange p-4 space-y-1.5">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#101928] text-white">${a.priority}</span>
+          <div class="text-sm font-black text-[#0F172A]">${a.title}</div>
+          <p class="text-xs font-medium text-[#1E293B] leading-relaxed">${a.detail}</p>
+        </div>
+      ` : `
+        <div class="p-4 rounded-2xl bg-[#F4F6FA] space-y-1.5">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold ${pillBadgeClass(a.tone)}">${a.priority}</span>
+          <div class="text-sm font-extrabold text-[#0F172A]">${a.title}</div>
+          <p class="text-xs text-[#475569] leading-relaxed">${a.detail}</p>
+        </div>
+      `).join('');
+
+      const questions = [];
+      if (p.loop1 < 60) questions.push({ q: '일하면 저절로 남는 기록은 무엇인가?', why: '1단계 점수가 낮습니다. 수기 입력 없이 남는 기록 지점을 먼저 찾으세요.' });
+      if (p.loop2 < 60) questions.push({ q: 'AI 결과를 고친 이유를 남겼는가?', why: '숙련자가 AI를 수정한 순간이 가장 값진 노하우입니다.' });
+      if (p.loop3 < 60) questions.push({ q: '현실이 채점해 주는 결과는 무엇인가?', why: '매출·재주문·수율 지표를 판단 로그에 자동으로 연결하세요.' });
+      if (p.integration < 65) questions.push({ q: '우리 데이터는 어디에 흩어져 있는가?', why: '데이터 사일로가 AI 재설계와 모델 학습 속도를 가로막고 있습니다.' });
+      if (p.propScore < 60) questions.push({ q: '평균이 되지 않으려면 무엇을 쌓을까?', why: '공개되면 가치가 사라지는 독점 판단 영역을 고르세요.' });
+      questions.push({ q: '담당자가 바뀌면 사라지는 것은 무엇인가?', why: '베테랑의 감과 거래처 관계를 개인이 아닌 Skill과 루프로 회사에 남기세요.' });
+      questions.push({ q: '아낀 몫이 가격 인하로 새지 않으려면?', why: '단순 효율화는 고객과 AI 벤더로 샙니다. 결과 차이를 만드는 해자로 전환하세요.' });
+
+      document.getElementById('keyQuestionsList').innerHTML = questions.slice(0, 4).map(item => `
+        <div class="p-3.5 rounded-2xl bg-[#1B273B] space-y-1">
+          <div class="text-xs font-extrabold text-[#60A5FA]">Q. ${item.q}</div>
+          <div class="text-xs text-[#CBD5E1] leading-relaxed">${item.why}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB SWITCHING & MAIN RENDER PIPELINE
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `tab-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition ${
+          active
+            ? 'bg-[#101928] text-white shadow-sm'
+            : 'bg-white text-[#64748B] border border-[#E2E8F0] hover:text-[#0F172A]'
+        }`;
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+      });
+    }
+
+    function renderAll() {
+      const res = runSimulation(state.params);
+      renderPresets();
+      renderHeroMetrics(res);
+      renderStageAndCyclePills();
+      updateControlLabels(res);
+      renderForecastChart(res);
+      renderLeakageVisual(res);
+      renderLoopFlow(res);
+      renderMatrixTab();
+      renderSkillTab();
+      renderReportTab(res);
+    }
+
+    // =========================================================================
+    // 10. EVENT BINDINGS
+    // =========================================================================
+    function initEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.chartMode = btn.dataset.mode;
+          renderForecastChart(runSimulation(state.params));
+        });
+      });
+
+      const bindRange = (id, key) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.params[key] = Number(e.target.value);
+          state.activePreset = 'custom';
+          renderAll();
+        });
+      };
+      bindRange('inpIntegration', 'integration');
+      bindRange('inpActionScope', 'actionScope');
+      bindRange('inpBaseCost', 'baseCost');
+      bindRange('inpLoop1', 'loop1');
+      bindRange('inpLoop2', 'loop2');
+      bindRange('inpLoop3', 'loop3');
+      bindRange('inpLoop4', 'loop4');
+      bindRange('inpValueScore', 'valueScore');
+      bindRange('inpPropScore', 'propScore');
+      bindRange('inpHeadStart', 'headStart');
+      bindRange('inpSkillCulture', 'skillCulture');
+
+      document.getElementById('inpBlockExt').addEventListener('change', (e) => {
+        state.params.blockExt = e.target.checked;
+        state.activePreset = 'custom';
+        renderAll();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.activePreset = 'custom';
+        state.params = { ...PRESETS[0].params };
+        syncControlsFromState();
+        renderAll();
+      });
+
+      document.getElementById('btnSaveSnapshot').addEventListener('click', () => {
+        const res = runSimulation(state.params);
+        const presetName = PRESETS.find(p => p.id === state.activePreset)?.name || '사용자 시나리오';
+        const idx = state.snapshots.length + 1;
+        state.snapshots.push({ name: `#${idx} ${presetName} (루프 ${res.loopPct}%)`, result: res });
+        renderReportTab(res);
+        switchTab('report');
+      });
+
+      document.getElementById('btnClearSnapshots').addEventListener('click', () => {
+        state.snapshots = [];
+        renderReportTab(runSimulation(state.params));
+      });
+
+      document.getElementById('matrixIndustryFilter').addEventListener('change', (e) => {
+        state.matrixFilter = e.target.value;
+        renderMatrixTab();
+      });
+      ['newTaskVal', 'newTaskProp', 'newTaskLoop'].forEach((id, idx) => {
+        const lbls = ['lblNewVal', 'lblNewProp', 'lblNewLoop'];
+        document.getElementById(id).addEventListener('input', (e) => {
+          document.getElementById(lbls[idx]).textContent = e.target.value;
+        });
+      });
+      document.getElementById('btnAddTask').addEventListener('click', () => {
+        const nameEl = document.getElementById('newTaskName');
+        const name = nameEl.value.trim();
+        if (!name) { nameEl.focus(); return; }
+        const newId = Math.max(...state.tasks.map(t => t.id)) + 1;
+        const val = Number(document.getElementById('newTaskVal').value);
+        const prop = Number(document.getElementById('newTaskProp').value);
+        const loop = Number(document.getElementById('newTaskLoop').value);
+        state.tasks.push({
+          id: newId, name: escapeHtml(name), cat: '내 업무', val, prop, loop,
+          note: '사용자가 직접 추가한 사내 업무 진단 항목'
+        });
+        state.selectedTaskId = newId;
+        if (state.matrixFilter !== 'all' && state.matrixFilter !== '내 업무') {
+          state.matrixFilter = 'all';
+          document.getElementById('matrixIndustryFilter').value = 'all';
+        }
+        nameEl.value = '';
+        renderMatrixTab();
+      });
+
+      const bindSkill = (id, key) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.skill[key] = Number(e.target.value);
+          renderSkillTab();
+        });
+      };
+      bindSkill('skTeamSize', 'teamSize');
+      bindSkill('skAuthorRate', 'authorRate');
+      bindSkill('skReuseRate', 'reuseRate');
+      bindSkill('skDeepAlloc', 'deepAlloc');
+
+      document.getElementById('skillTemplateSelect').addEventListener('change', (e) => {
+        state.skill.template = e.target.value;
+        renderSkillTab();
+      });
+    }
+
+    syncControlsFromState();
+    initEvents();
+    switchTab('sim');
+    renderAll();
+  </script>
+</body>
+</html>
